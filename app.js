@@ -181,7 +181,7 @@ document.querySelectorAll(".share-btn").forEach(b=>b.addEventListener("click",as
     else if(j.today) { $("viewLine").textContent="👀 오늘 "+j.today+"명이 이 파티를 구경했어요"; $("viewLine").hidden=false; }
     else if(j.week) { $("viewLine").textContent="👀 이번 주에 "+j.week+"명이 이 파티를 구경했어요"; $("viewLine").hidden=false; }
     if(j.round===1&&j.left>0){ $("kitLeft").textContent=(j.left<=10?"거의 다 찼어요! ":"")+"트리 장식 키트 "+j.left+"개 남았어요"; $("kitLeft").hidden=false; }
-    if(j.round===2&&!j.full){ $("kitTitle").textContent=j.left>0&&j.left<=10?"🔥 거의 다 찼어요! 몇 자리 안 남았어요":"🔥 자리가 빠르게 차고 있어요!"; $("kitSub").textContent="선착순이에요. 자리가 다 차면 대기 신청으로 바뀌어요."; if(j.left>0){ $("kitLeft").textContent="🎟️ 남은 자리 "+j.left+"개"; $("kitLeft").hidden=false; } }
+    if(j.round===2&&!j.full){ $("kitTitle").textContent="🔥 진짜 몇 자리 안 남았어요!"; $("kitSub").textContent="선착순이라 자리가 다 차면 바로 마감돼요. 망설이면 늦어요!"; const h=$("applyHurry"); if(h) h.hidden=false; const cs=$("closeSoon"); if(cs&&!cs.hidden) cs.textContent=cs.textContent.replace("!","")+" · 근데 자리가 먼저 다 찰 수도 있어요!"; }
     if(j.full){ $("kitTitle").textContent="🙏 자리가 다 찼어요"; $("kitSub").textContent="지금은 대기 신청을 받아요. 자리가 나면 먼저 연락드릴게요."; const nb=document.getElementById("next"); if(nb) nb.dataset.wait="1"; }
   }catch(e){}
 })();
