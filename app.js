@@ -125,7 +125,7 @@ form.addEventListener("submit",e=>e.preventDefault());
 form.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.tagName==="INPUT"){e.preventDefault();go(1);}});
 document.getElementById("copyBtn").onclick=async()=>{try{await navigator.clipboard.writeText("우리은행 1005704966197");document.getElementById("copyBtn").textContent="✅ 복사됐어요!";}catch(e){document.getElementById("copyBtn").textContent="1005-704-966197";}};
 try{localStorage.removeItem("sc2026_applied");}catch(e){}
-if(Date.now()>new Date("2026-12-21T23:59:59+09:00").getTime()){ form.style.display="none"; const c=document.createElement("p"); c.className="q"; c.style.cssText="padding:24px;text-align:center"; c.textContent="신청이 마감됐어요. 고마워요! 🎄"; form.parentNode.insertBefore(c,form); }
+if(Date.now()>new Date("2026-12-23T23:59:59+09:00").getTime()){ form.style.display="none"; const c=document.createElement("p"); c.className="q"; c.style.cssText="padding:24px;text-align:center"; c.textContent="신청이 마감됐어요. 고마워요! 🎄"; form.parentNode.insertBefore(c,form); }
 show(0);
 
 // ===== 친구한테 알리기 =====
@@ -143,7 +143,7 @@ document.querySelectorAll(".share-btn").forEach(b=>b.addEventListener("click",as
 (function(){
   const kst=d=>new Date(d.toLocaleString("en-US",{timeZone:"Asia/Seoul"}));
   const a=kst(new Date()); a.setHours(0,0,0,0);
-  const c=kst(new Date("2026-12-21T12:00:00+09:00")); c.setHours(0,0,0,0);
+  const c=kst(new Date("2026-12-23T12:00:00+09:00")); c.setHours(0,0,0,0);
   const d=Math.round((c-a)/86400000);
   if(d>=0&&d<=7){ const el=document.getElementById("closeSoon"); el.textContent= d===0 ? "⏰ 오늘 신청 마감이에요!" : "⏰ 신청 마감까지 "+d+"일!"; el.hidden=false; }
 })();
@@ -181,7 +181,7 @@ document.querySelectorAll(".share-btn").forEach(b=>b.addEventListener("click",as
     else if(j.today) { $("viewLine").textContent="👀 오늘 "+j.today+"명이 이 파티를 구경했어요"; $("viewLine").hidden=false; }
     else if(j.week) { $("viewLine").textContent="👀 이번 주에 "+j.week+"명이 이 파티를 구경했어요"; $("viewLine").hidden=false; }
     if(j.round===1&&j.left>0){ $("kitLeft").textContent=(j.left<=10?"거의 다 찼어요! ":"")+"트리 장식 키트 "+j.left+"개 남았어요"; $("kitLeft").hidden=false; }
-    if(j.round===2&&!j.full){ $("kitTitle").textContent="🎉 1차 자리가 다 찼어요! 2차 자리를 열었어요"; $("kitSub").textContent="지금 신청해도 같이 놀 수 있어요."; if(j.left>0){ $("kitLeft").textContent=(j.left<=10?"벌써 몇 자리 안 남았어요! ":"")+"남은 자리 "+j.left+"개"; $("kitLeft").hidden=false; } }
+    if(j.round===2&&!j.full){ $("kitTitle").textContent=j.left>0&&j.left<=10?"🔥 거의 다 찼어요! 몇 자리 안 남았어요":"🔥 자리가 빠르게 차고 있어요!"; $("kitSub").textContent="선착순이에요. 자리가 다 차면 대기 신청으로 바뀌어요."; if(j.left>0){ $("kitLeft").textContent="🎟️ 남은 자리 "+j.left+"개"; $("kitLeft").hidden=false; } }
     if(j.full){ $("kitTitle").textContent="🙏 자리가 다 찼어요"; $("kitSub").textContent="지금은 대기 신청을 받아요. 자리가 나면 먼저 연락드릴게요."; const nb=document.getElementById("next"); if(nb) nb.dataset.wait="1"; }
   }catch(e){}
 })();
