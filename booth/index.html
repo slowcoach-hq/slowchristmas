@@ -66,6 +66,11 @@
   }
   input.name::placeholder { color: var(--dim); }
   input.name:focus { border-color: rgba(255, 208, 138, .6); }
+  .ids { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 26px; }
+  body.focus .ids, .center .ids { justify-content: center; }
+  .ids input.name { margin: 0; width: min(260px, 100%); }
+  .ids input.last4 { width: 210px; letter-spacing: .08em; }
+  .linkish { font: inherit; font-size: 17px; color: var(--dim); background: none; border: 0; text-decoration: underline; cursor: pointer; margin-top: 18px; padding: 6px; }
   input.name.need { border-color: #ff9b85; box-shadow: 0 0 0 3px rgba(255, 155, 133, .2); }
 
   .btn {
@@ -141,11 +146,24 @@
     <p class="examples">
       <span>"올해 정말 애썼어"</span> · <span>"너는 있는 그대로 괜찮아"</span> · <span>"네 편이야"</span>
     </p>
-    <input id="name" class="name" type="text" placeholder="명찰에 쓴 이름을 적어 주세요" autocomplete="off" required aria-required="true" aria-label="명찰에 쓴 이름">
+    <div class="ids">
+      <input id="name" class="name" type="text" placeholder="신청할 때 쓴 이름" autocomplete="off" required aria-required="true" aria-label="신청할 때 쓴 이름">
+      <input id="last4" class="name last4" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="전화번호 끝 4자리" autocomplete="off" required aria-required="true" aria-label="전화번호 끝 4자리">
+    </div>
     <div class="row">
-      <button id="b-start" class="btn red">말하기 시작</button>
+      <button id="b-check" class="btn red">확인하고 시작하기</button>
     </div>
     <p id="err" class="err hidden"></p>
+    <p class="row"><button id="b-anyway" class="linkish hidden">명단에 없어도 녹음할게요 (운영진이 나중에 확인)</button></p>
+  </section>
+
+  <section id="s-confirm" class="hidden">
+    <h1 id="c-name">님, 맞으시죠?</h1>
+    <p class="lead" id="c-sub"></p>
+    <div class="row" style="margin-top:26px">
+      <button id="b-start" class="btn red">맞아요, 말하기 시작</button>
+      <button id="b-back" class="btn">다시 적을게요</button>
+    </div>
   </section>
 
   <section id="s-count" class="hidden">
@@ -337,7 +355,7 @@ const Scene = (() => {
 /* ---------- 녹음 ---------- */
 (() => {
   const $ = (id) => document.getElementById(id);
-  const screens = ['s-start', 's-count', 's-rec', 's-review', 's-done'];
+  const screens = ['s-start', 's-confirm', 's-count', 's-rec', 's-review', 's-done'];
   const show = (id) => {
     screens.forEach(s => $(s).classList.toggle('hidden', s !== id));
     Scene.setFocus(id === 's-count' || id === 's-rec');
@@ -352,6 +370,40 @@ const Scene = (() => {
   const wait = (ms) => new Promise(r => setTimeout(r, ms));
   function setErr(msg) { const e = $('err'); e.textContent = msg; e.classList.toggle('hidden', !msg); }
 
+  /* 참가자 명단 확인 (이름+전화번호 끝 4자리를 암호처럼 바꿔 비교, 명단 원문은 이 파일에 없음) */
+  const ROSTER = {"salt": "slowxmas2026-5bc885145055", "iter": 100000, "hashes": ["01416a9ad30a77638fc3d54f4d190afe", "01760f1c9dcded59d0e4014d86e2211e", "02a3ee72798a7638aaaad9623865d922", "0dab6826b4b687e3be3c19b73a771c82", "126cc48bdc82314cf55705c407979db9", "163555c005f61992c98a33829a670c2c", "1a803badea1fb8bc12c0ad715f5909d7", "1c9684b9f508f7fb2871b8776229749c", "1dd9d6db2ad8d46792fb826cef405848", "23e14e029e31314770801b0032362b31", "2c0787dd9dfa009f1065f7a105764403", "2df0ed530f98d2fd126bb97c321c691b", "30401a2fc553c0f8076552c7f033a5c0", "30a751d2e939109dd5ddc42056430282", "3548dd8ca64b79e39bdff7df9f592718", "39f8cee9929601b2ddeddd56d19d4b37", "3ed5b1db3a0d607cce396ce9493982f9", "41325aa329d9dbc74f2f75060f990b4d", "420e2344ea56d10863da97dd811fdade", "4cf29bd3bbbe50bda96eea91b1f8be30", "506fe7363d7bff1fb17dac6d01d92427", "535c9adf7ce726b2a668d650e166d92e", "54b598b2ab942377a163627c5ac59eaf", "55960eb34a7f9c29739110e1b08f687a", "5f2f913da346944eccf2d9c049d5f64e", "6acdb0e5404c16cbd8ae573926259f01", "6d19f48419c0be1875cff80f69035d81", "72ad1db74cf8f7ccc001d77cf468d4d4", "77b7e62901fce4db35b145c39e942b00", "79a3ef2c396354bd2bab364b1b842f52", "7bc92ca562b442c4d6529e52593f6fcb", "8001389ba9a006b9c4146f216921167a", "823d2bf6aaecea7b59e7e7039c26947e", "834e383be2fb77b01e4af09ef9ccd0fd", "8647a09bff1575ce3bb84635c7fa1a69", "8692f6494dd26865a86031fff939c586", "8988cfddd30b524420a81c4a3a3de3be", "8b145ab36ebc3a7635299aaf063294a7", "8c17fccf7423449c490b9dfb6b80c176", "92546be93022824dd59448383ccbfd60", "926aa9e105a09caac8dd577bb96b2003", "931a513f5d865f5b988be3698d2a4668", "93a761ab50a71041b8106e90c5b32810", "952135d3e936ebe146ec6921da456541", "9b3dca93ae60b2b85d0f2aca5cb7ef4e", "9ba88016d0208e87501c367495e3b973", "a508c49a13c3ae6c05fb6d39dea93c7e", "a5809031b0b7d8e72584baf0b6f3688d", "a5de1ebd69ff2c135b63ee289c89313d", "a616712d2c4da8ef0557bc7f35267c24", "a80e7b32393179e7f41d7483860992fa", "b69602e1db7af5b40ad3a38e6c54433f", "b993a8af941d04ab2e0fb9a097de2387", "baeecb04aada33a6d8e5ef9459bc89d7", "c1011678f2b7a0fc65ae9b173e8d81bd", "cc48115de733d5ea1087ec8d886fa0aa", "cc4f12e8c75f64921e0c3bfddb6b5481", "cd283e4ee07afae086e0f4cc8d73ffb6", "cfd30624d1a1b6301048209a9f344308", "d0d58e73604b5c8ad4a1d8841ea1cdc2", "d143cd12db42e9077bd5a12f3c5590c4", "d1dddaee0a8b05c938d2d438c53e2f18", "d5d6dcd4a55db9dbd6b269e5e2c23cb9", "e10429224778325d5dda42e247edbddf", "e11aa35825f1f8acb0f1de5b33287257", "e2c31c9d043c1bbb134cd1b78cd8569b", "edd99ea96019fd40f8a017cbd44cf9d0", "f1b8de6ffeade954c47e3c5ff389eeaa", "f3dbea07774a2654981e1258830a28e5", "f439d48e54f6712c17c40146a38c22e5", "f5e1efeacd0b8d52a40c87f1ea5c639a", "fac733cd0fe7ef4c35214086de83c5d8", "fb1408feb58dc789cc5ef1916b58c5d4", "fcb92de25432d8f9c2cb64138fec13a7"]};
+  const rosterSet = new Set(ROSTER.hashes);
+  let checked = false, verified = false, fails = 0;
+  const normName = (n) => n.normalize('NFC').replace(/\s+/g, '').replace(/입니다$/, '').toLowerCase();
+  async function hashId(name, l4) {
+    const enc = new TextEncoder();
+    const key = await crypto.subtle.importKey('raw', enc.encode(normName(name) + '|' + l4), 'PBKDF2', false, ['deriveBits']);
+    const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: enc.encode(ROSTER.salt), iterations: ROSTER.iter }, key, 128);
+    return [...new Uint8Array(bits)].map(b => b.toString(16).padStart(2, '0')).join('');
+  }
+  function toConfirm(isVerified) {
+    checked = true; verified = isVerified;
+    const nm = $('name').value.trim(), l4 = $('last4').value.replace(/\D/g, '');
+    $('c-name').textContent = nm + '님, 맞으시죠?';
+    $('c-sub').textContent = isVerified ? '전화번호 끝자리 ' + l4 + ' · 참가자 명단에서 확인했어요'
+                                        : '전화번호 끝자리 ' + l4 + ' · 명단 확인은 운영진이 나중에 할게요';
+    show('s-confirm');
+  }
+  async function check() {
+    setErr('');
+    const nm = ($('name').value || '').trim(), l4 = ($('last4').value || '').replace(/\D/g, '');
+    $('name').classList.toggle('need', !nm); $('last4').classList.toggle('need', l4.length !== 4);
+    if (!nm) { $('name').focus(); setErr('신청할 때 쓴 이름을 적어 주세요.'); return; }
+    if (l4.length !== 4) { $('last4').focus(); setErr('전화번호 끝 4자리를 숫자로 적어 주세요.'); return; }
+    const b = $('b-check'); b.disabled = true;
+    let ok = false;
+    try { ok = rosterSet.has(await hashId(nm, l4)); } catch (e) { ok = false; }
+    b.disabled = false;
+    if (ok) { fails = 0; $('b-anyway').classList.add('hidden'); toConfirm(true); return; }
+    fails += 1;
+    setErr('참가자 명단에서 찾지 못했어요. 신청할 때 쓴 이름과 전화번호 끝 4자리를 다시 확인해 주세요.');
+    if (fails >= 2) $('b-anyway').classList.remove('hidden');
+  }
   /* 기기 안 보관함 (IndexedDB) */
   const DB = (() => {
     let dbp = null;
@@ -450,9 +502,7 @@ const Scene = (() => {
 
   async function start() {
     setErr('');
-    const who = ($('name').value || '').trim();
-    if (!who) { $('name').classList.add('need'); $('name').focus(); setErr('명찰에 쓴 이름을 먼저 적어 주세요.'); return; }
-    $('name').classList.remove('need');
+    if (!checked) { show('s-start'); return; }
     keepAwake();
     // 아이패드: 버튼 누른 순간에 오디오를 깨워 둔다
     if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
@@ -559,8 +609,9 @@ const Scene = (() => {
     seq += 1; localStorage.setItem('sc_seq', seq);
     const d = new Date();
     const hhmm = String(d.getHours()).padStart(2, '0') + String(d.getMinutes()).padStart(2, '0');
-    const who = ($('name').value || '').trim().replace(/[\\/:*?"<>|\s]+/g, '_').slice(0, 20) || '이름확인필요';
-    return String(seq).padStart(3, '0') + '_' + who + '_' + hhmm;
+    const who = ($('name').value || '').trim().replace(/[\\/:*?"<>|\s]+/g, '_').slice(0, 20) || '이름없음';
+    const l4 = ($('last4').value || '').replace(/\D/g, '') || '0000';
+    return String(seq).padStart(3, '0') + '_' + who + '_' + l4 + (verified ? '' : '_명단확인필요') + '_' + hhmm;
   }
 
   async function save() {
@@ -589,7 +640,7 @@ const Scene = (() => {
 
   function reset() {
     stopPlay();
-    recBlob = null; $('name').value = ''; $('player').pause();
+    recBlob = null; $('name').value = ''; $('last4').value = ''; checked = false; verified = false; fails = 0; $('b-anyway').classList.add('hidden'); $('player').pause();
     closeMic();
     show('s-start');
   }
@@ -623,8 +674,13 @@ const Scene = (() => {
   $('b-play').onclick = togglePlay;
   $('b-again').onclick = () => { stopPlay(); recBlob = null; start(); };
   $('b-save').onclick = save;
-  $('name').addEventListener('keydown', (e) => { if (e.key === 'Enter') start(); });
-  $('name').addEventListener('input', () => { if ($('name').value.trim()) { $('name').classList.remove('need'); setErr(''); } });
+  $('b-check').onclick = check;
+  $('b-back').onclick = () => { checked = false; show('s-start'); };
+  $('b-anyway').onclick = () => { const nm = $('name').value.trim(), l4 = $('last4').value.replace(/\D/g, ''); if (!nm || l4.length !== 4) { setErr('이름과 전화번호 끝 4자리는 꼭 적어 주세요.'); return; } toConfirm(false); };
+  $('name').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('last4').focus(); });
+  $('last4').addEventListener('keydown', (e) => { if (e.key === 'Enter') check(); });
+  $('last4').addEventListener('input', () => { $('last4').value = $('last4').value.replace(/\D/g, '').slice(0, 4); });
+  ['name', 'last4'].forEach(id => $(id).addEventListener('input', () => { $(id).classList.remove('need'); setErr(''); }));
 
   $('gear').onclick = async () => {
     $('staff').classList.toggle('hidden');
