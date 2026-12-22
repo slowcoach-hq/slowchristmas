@@ -8,6 +8,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="듣고 싶은 말">
+<meta name="theme-color" content="#0a1022">
 <title>2027년에 듣고 싶은 말</title>
 <style>
   @font-face {
@@ -34,10 +35,11 @@
     overflow: hidden;
     -webkit-font-smoothing: antialiased;
   }
-  canvas#scene { position: fixed; inset: 0; width: 100%; height: 100%; }
+  html { background: #1c2140; }
+  canvas#scene { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; height: 100lvh; }
 
   main {
-    position: relative; height: 100%;
+    position: relative; height: 100%; min-height: 100vh; min-height: 100lvh;
     display: flex; align-items: center;
     padding: 60px 5vw 60px 48vw;
     transition: padding .9s ease;
@@ -224,7 +226,8 @@ const Scene = (() => {
     return (sprites[col] = s);
   }
 
-  function resize() { dpr = devicePixelRatio || 1; W = c.width = innerWidth * dpr; H = c.height = innerHeight * dpr; }
+  function resize() { dpr = devicePixelRatio || 1; const r = c.getBoundingClientRect(); W = c.width = Math.round(Math.max(r.width, innerWidth) * dpr); H = c.height = Math.round(Math.max(r.height, innerHeight, document.documentElement.clientHeight) * dpr); }
+  addEventListener('orientationchange', () => setTimeout(resize, 300));
   resize(); addEventListener('resize', resize);
 
   function star5(x, y, R, r) {
