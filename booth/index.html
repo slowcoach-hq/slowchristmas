@@ -64,6 +64,7 @@
   }
   input.name::placeholder { color: var(--dim); }
   input.name:focus { border-color: rgba(255, 208, 138, .6); }
+  input.name.need { border-color: #ff9b85; box-shadow: 0 0 0 3px rgba(255, 155, 133, .2); }
 
   .btn {
     font: inherit; cursor: pointer; font-size: 24px;
@@ -138,7 +139,7 @@
     <p class="examples">
       <span>"올해 정말 애썼어"</span> · <span>"너는 있는 그대로 괜찮아"</span> · <span>"네 편이야"</span>
     </p>
-    <input id="name" class="name" type="text" placeholder="이름이나 명찰 번호 (안 써도 돼요)" autocomplete="off">
+    <input id="name" class="name" type="text" placeholder="명찰에 쓴 이름을 적어 주세요" autocomplete="off" required aria-required="true" aria-label="명찰에 쓴 이름">
     <div class="row">
       <button id="b-start" class="btn red">말하기 시작</button>
     </div>
@@ -160,6 +161,7 @@
 
   <section id="s-review" class="hidden">
     <h1>잘 담았어요</h1>
+    <p class="lead" id="who" style="color: var(--gold); margin-bottom: 6px"></p>
     <p class="hint">한 번 들어보고, 괜찮으면 간직할게요.</p>
     <div class="row" style="margin-bottom:16px">
       <button id="b-play" class="btn">▶ 들어보기</button>
@@ -443,6 +445,9 @@ const Scene = (() => {
 
   async function start() {
     setErr('');
+    const who = ($('name').value || '').trim();
+    if (!who) { $('name').classList.add('need'); $('name').focus(); setErr('명찰에 쓴 이름을 먼저 적어 주세요.'); return; }
+    $('name').classList.remove('need');
     keepAwake();
     // 아이패드: 버튼 누른 순간에 오디오를 깨워 둔다
     if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
@@ -483,6 +488,7 @@ const Scene = (() => {
   function onStopped() {
     recBlob = new Blob(chunks, { type: (recorder.mimeType || 'audio/webm').split(';')[0] });
     $('player').src = URL.createObjectURL(recBlob);
+    $('who').textContent = ($('name').value || '').trim() + '님의 목소리';
     show('s-review');
   }
 
@@ -505,7 +511,7 @@ const Scene = (() => {
     seq += 1; localStorage.setItem('sc_seq', seq);
     const d = new Date();
     const hhmm = String(d.getHours()).padStart(2, '0') + String(d.getMinutes()).padStart(2, '0');
-    const who = ($('name').value || '').trim().replace(/[\\/:*?"<>|\s]+/g, '_').slice(0, 20) || '이름없음';
+    const who = ($('name').value || '').trim().replace(/[\\/:*?"<>|\s]+/g, '_').slice(0, 20) || '이름확인필요';
     return String(seq).padStart(3, '0') + '_' + who + '_' + hhmm;
   }
 
@@ -568,6 +574,7 @@ const Scene = (() => {
   $('b-again').onclick = () => { $('player').pause(); recBlob = null; start(); };
   $('b-save').onclick = save;
   $('name').addEventListener('keydown', (e) => { if (e.key === 'Enter') start(); });
+  $('name').addEventListener('input', () => { if ($('name').value.trim()) { $('name').classList.remove('need'); setErr(''); } });
 
   $('gear').onclick = async () => {
     $('staff').classList.toggle('hidden');
