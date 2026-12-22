@@ -163,6 +163,7 @@
     <h1>잘 담았어요</h1>
     <p class="lead" id="who" style="color: var(--gold); margin-bottom: 6px"></p>
     <p class="hint">한 번 들어보고, 괜찮으면 간직할게요.</p>
+    <p class="timer" id="pstat" style="min-height:1.6em; margin: -10px 0 14px"></p>
     <div class="row" style="margin-bottom:16px">
       <button id="b-play" class="btn">▶ 들어보기</button>
       <button id="b-again" class="btn">다시 말하기</button>
@@ -195,7 +196,7 @@
   <button id="b-close">닫기</button>
 </aside>
 
-<audio id="player" class="hidden"></audio>
+<audio id="player" class="hidden" playsinline preload="auto"></audio>
 
 <script>
 /* ---------- 크리스마스 밤 장면 (하늘·별·눈·눈 언덕·전구 트리) ---------- */
@@ -465,7 +466,7 @@ const Scene = (() => {
     recorder = new MediaRecorder(stream);
     recorder.ondataavailable = (e) => e.data.size && chunks.push(e.data);
     recorder.onstop = onStopped;
-    recorder.start(1000);
+    recorder.start();
     startedAt = Date.now();
     show('s-rec');
     meterLoop();
@@ -487,9 +488,52 @@ const Scene = (() => {
 
   function onStopped() {
     recBlob = new Blob(chunks, { type: (recorder.mimeType || 'audio/webm').split(';')[0] });
-    $('player').src = URL.createObjectURL(recBlob);
+    closeMic(); // 마이크를 꺼야 아이패드가 스피커로 소리를 내보내요
+    const p = $('player');
+    p.src = URL.createObjectURL(recBlob); p.load();
+    playBuf = null;
     $('who').textContent = ($('name').value || '').trim() + '님의 목소리';
+    $('pstat').textContent = '';
+    setPlayBtn(false);
     show('s-review');
+  }
+
+  /* 들어보기: 기본은 audio 태그, 안 되면 Web Audio로 */
+  let playBuf = null, playSrc = null, playing = false, pTimer = null;
+  const fmt = (x) => Math.floor(x / 60) + ':' + String(Math.floor(x % 60)).padStart(2, '0');
+  function setPlayBtn(on) { playing = on; $('b-play').textContent = on ? '■ 멈추기' : '▶ 들어보기'; }
+  function stopPlay() {
+    const p = $('player'); try { p.pause(); } catch (e) {}
+    if (playSrc) { try { playSrc.stop(); } catch (e) {} playSrc = null; }
+    clearInterval(pTimer); setPlayBtn(false);
+  }
+  async function playWebAudio() {
+    if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
+    if (ctx.state === 'suspended') await ctx.resume();
+    if (!playBuf) playBuf = await ctx.decodeAudioData(await recBlob.arrayBuffer());
+    playSrc = ctx.createBufferSource(); playSrc.buffer = playBuf; playSrc.connect(ctx.destination);
+    const t0 = ctx.currentTime, dur = playBuf.duration;
+    playSrc.onended = () => { stopPlay(); $('pstat').textContent = '끝까지 들었어요 (' + fmt(dur) + ')'; };
+    playSrc.start();
+    setPlayBtn(true);
+    pTimer = setInterval(() => { $('pstat').textContent = '재생 중 ' + fmt(ctx.currentTime - t0) + ' / ' + fmt(dur); }, 250);
+  }
+  async function togglePlay() {
+    if (playing) { stopPlay(); return; }
+    if (!recBlob) return;
+    const p = $('player');
+    try {
+      p.currentTime = 0;
+      await p.play();
+      setPlayBtn(true);
+      clearInterval(pTimer);
+      pTimer = setInterval(() => { $('pstat').textContent = '재생 중 ' + fmt(p.currentTime) + (isFinite(p.duration) ? ' / ' + fmt(p.duration) : ''); }, 250);
+      p.onended = () => { stopPlay(); $('pstat').textContent = '끝까지 들었어요'; };
+      p.onerror = () => { stopPlay(); playWebAudio().catch(() => { $('pstat').textContent = '재생하지 못했어요. 운영진에게 알려 주세요.'; }); };
+    } catch (e) {
+      try { await playWebAudio(); }
+      catch (e2) { $('pstat').textContent = '재생하지 못했어요. 운영진에게 알려 주세요.'; }
+    }
   }
 
   async function toWav(blob) {
@@ -517,6 +561,7 @@ const Scene = (() => {
 
   async function save() {
     if (!recBlob) return;
+    stopPlay();
     const b = $('b-save'); b.disabled = true;
     try {
       const nm = baseName();
@@ -539,6 +584,7 @@ const Scene = (() => {
   }
 
   function reset() {
+    stopPlay();
     recBlob = null; $('name').value = ''; $('player').pause();
     closeMic();
     show('s-start');
@@ -570,8 +616,8 @@ const Scene = (() => {
 
   $('b-start').onclick = start;
   $('b-stop').onclick = stop;
-  $('b-play').onclick = () => { const p = $('player'); p.currentTime = 0; p.play(); };
-  $('b-again').onclick = () => { $('player').pause(); recBlob = null; start(); };
+  $('b-play').onclick = togglePlay;
+  $('b-again').onclick = () => { stopPlay(); recBlob = null; start(); };
   $('b-save').onclick = save;
   $('name').addEventListener('keydown', (e) => { if (e.key === 'Enter') start(); });
   $('name').addEventListener('input', () => { if ($('name').value.trim()) { $('name').classList.remove('need'); setErr(''); } });
