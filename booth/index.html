@@ -186,6 +186,7 @@
   <h3>운영진 설정</h3>
   <label for="mic">마이크</label>
   <select id="mic"></select>
+  <button id="b-full">전체 화면으로 (주소창 숨기기)</button>
   <button id="b-folder">저장 폴더 고르기 (맥 크롬)</button>
   <label for="maxsec">최대 녹음 시간 (초)</label>
   <input id="maxsec" type="number" min="10" max="180" value="60">
@@ -633,6 +634,21 @@ const Scene = (() => {
   $('b-folder').onclick = async () => {
     try { dirHandle = await window.showDirectoryPicker({ mode: 'readwrite' }); updateStat(); } catch (e) {}
   };
+  /* 전체 화면 */
+  const isStandalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+  const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement;
+  const fsOK = document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen;
+  function fullLabel() { $('b-full').textContent = fsEl() ? '전체 화면 끄기' : '전체 화면으로 (주소창 숨기기)'; }
+  if (isStandalone || !fsOK) $('b-full').classList.add('hidden');
+  $('b-full').onclick = async () => {
+    const d = document.documentElement;
+    try {
+      if (fsEl()) { (document.exitFullscreen || document.webkitExitFullscreen).call(document); }
+      else { await (d.requestFullscreen || d.webkitRequestFullscreen).call(d); $('staff').classList.add('hidden'); }
+    } catch (e) { alert('이 기기에서는 전체 화면을 켤 수 없어요. 아이패드는 "홈 화면에 추가"로 열어 주세요.'); }
+  };
+  document.addEventListener('fullscreenchange', fullLabel);
+  document.addEventListener('webkitfullscreenchange', fullLabel);
   $('b-export').onclick = exportZip;
   $('b-share').onclick = shareAll;
   $('b-clear').onclick = async () => {
