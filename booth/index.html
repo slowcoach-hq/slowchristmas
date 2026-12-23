@@ -8,7 +8,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="듣고 싶은 말">
-<meta name="theme-color" content="#0a1022">
+<meta name="theme-color" content="#303551">
 <title>2027년에 듣고 싶은 말</title>
 <style>
   @font-face {
@@ -17,6 +17,7 @@
     font-display: block;
   }
   :root {
+    --snow-edge:#303551;
     --cream: #fbf1e2;
     --soft: #cfc6d2;
     --dim: #8f8ca6;
@@ -31,12 +32,16 @@
     word-break: keep-all;
     color: var(--cream);
     font-family: "GowunDodum", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
-    background: #0a1022;
+    background: var(--snow-edge);
     overflow: hidden;
     -webkit-font-smoothing: antialiased;
   }
-  html { background: #1c2140; }
-  canvas#scene { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; height: 100lvh; }
+  html { background: var(--snow-edge); }
+  html,body {overscroll-behavior:none;overflow:hidden;min-height:100%;}
+  body {position:fixed;inset:0;height:auto;}
+  body::before { content:"";position:fixed;inset:-100px;pointer-events:none;background:var(--snow-edge); }
+  canvas#scene { position:fixed;top:0;left:0;width:100%;height:100%;display:block;pointer-events:none;
+    height:calc(max(100%,100lvh,100dvh,var(--scene-h,0px)) + env(safe-area-inset-bottom,0px) + 2px); }
 
   main {
     position: relative; height: 100%; min-height: 100vh; min-height: 100lvh;
@@ -153,10 +158,24 @@
   #s-consent, #s-start, #s-confirm, #s-review {overflow-wrap:anywhere;}
   :focus-visible {outline:3px solid var(--gold);outline-offset:4px;}
   .staff { z-index:5; max-height:80dvh;overflow:auto;max-width:94vw; }
-  .gear {z-index:4;background:#111932;color:#d4c9d8;}
+  .gear {z-index:4;background:transparent;color:var(--soft);bottom:calc(10px + env(safe-area-inset-bottom,0px));min-height:44px;}
+  #music-status:empty, #pstat:empty, audio:not([controls]) {display:none;}
+  #s-review .review-main {margin:0 0 18px;}
+  #b-save {min-width:calc(6.56em + 76px);max-width:100%;}
+  #s-review .review-tools {gap:12px;}
+  #s-review .review-tools .btn {font-size:20px;padding:11px 24px;min-height:48px;}
+  #s-review .exit {font-size:17px;margin-top:12px;}
+  #pstat {margin:12px 0 0;font-size:17px;color:var(--soft);}
+  #s-done {animation:arrived .55s ease-out 1.72s both;}
+  @keyframes arrived {from {opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  @media(max-width:600px){#b-save{min-width:calc(6.56em + 40px)}#s-review .review-tools{gap:8px}#s-review .review-tools .btn{font-size:16px;padding:10px 14px;min-height:44px}}
+  @media(prefers-reduced-motion:reduce){#s-done {animation:none}}
   @media(max-width:1000px){main {padding:82px 6vw 62px;} main section {margin-block:auto 0;} #s-consent {text-align:left; background:rgba(10,16,34,.92);border-radius:20px;padding:24px;} #s-consent .row,.ids{justify-content:center;} .agreeLine {font-size:19px;} }
   @media(max-width:600px){h1 {font-size:32px}.lead,.examples,.hint {font-size:19px;} #s-consent{padding:16px;} .btn,.btn.red,#s-consent .btn {font-size:19px;padding:14px 20px;} .row{gap:10px;} #s-consent h1{font-size:25px;} #notice{font-size:16px;} }
   @media(prefers-reduced-motion:reduce){main,section,.count.tick{animation:none;transition:none;}}
+  main {overscroll-behavior:contain;padding-bottom:max(58px,calc(env(safe-area-inset-bottom,0px) + 32px));}
+  body.focus main {padding-bottom:max(7dvh,calc(env(safe-area-inset-bottom,0px) + 16px));}
+  @media(max-width:1000px){#s-review,#s-done {text-shadow:0 1px 5px rgba(7,12,29,.95);}}
 </style>
 </head>
 <body>
@@ -229,16 +248,16 @@
   <section id="s-review" class="hidden">
     <h1>잘 담았어요</h1>
     <p class="lead" id="who" style="color: var(--gold); margin-bottom: 6px"></p>
-    <p class="hint">한 번 들어보고, 괜찮으면 간직할게요.</p>
-    <p class="timer" id="pstat" style="min-height:1.6em; margin: -10px 0 14px"></p>
-    <div class="row" style="margin-bottom:16px">
-      <button id="b-play" class="btn">▶ 들어보기</button>
-      <button id="b-again" class="btn">다시 말하기</button>
+    <p class="hint">운영진이 나중에 본인에게만 보내 드려요.</p>
+    <div class="row review-main">
+      <button id="b-save" class="btn gold">전송하기</button>
     </div>
-    <div class="row">
-      <button id="b-save" class="btn gold">이대로 저장하기</button>
+    <div class="row review-tools">
+      <button id="b-play" class="btn">다시 듣기</button>
+      <button id="b-again" class="btn">다시 녹음하기</button>
     </div>
-    <button class="exit cancel">저장하지 않고 지우기</button>
+    <p id="pstat" class="timer" role="status"></p>
+    <button class="exit cancel">녹음 지우고 나가기</button>
   </section>
 
   <section id="s-done" class="hidden">
@@ -296,9 +315,25 @@ const Scene = (() => {
     return (sprites[col] = s);
   }
 
-  function resize() { dpr = devicePixelRatio || 1; const r = c.getBoundingClientRect(); W = c.width = Math.round(Math.max(r.width, innerWidth) * dpr); H = c.height = Math.round(Math.max(r.height, innerHeight, document.documentElement.clientHeight) * dpr); }
-  addEventListener('orientationchange', () => setTimeout(resize, 300));
-  resize(); addEventListener('resize', resize);
+  // iPad 홈 화면: 키보드가 접히거나 회전할 때 캔버스와 보이는 화면을 함께 갱신한다.
+  let resizeTask=0, settled=0;
+  function resize(){
+    const vv=window.visualViewport;
+    const edge=Math.ceil(Math.max(innerHeight,document.documentElement.clientHeight,(vv?.offsetTop||0)+(vv?.height||0)));
+    c.style.setProperty('--scene-h',edge+'px');
+    const rect=c.getBoundingClientRect();
+    dpr=Math.min(2,window.devicePixelRatio||1);
+    const width=Math.ceil(rect.width*dpr),height=Math.ceil(rect.height*dpr);
+    if(width!==W||height!==H){W=c.width=width;H=c.height=height;tx=null;}
+  }
+  function fit(){
+    if(!resizeTask)resizeTask=requestAnimationFrame(()=>{resizeTask=0;resize()});
+    clearTimeout(settled);settled=setTimeout(()=>{if(!document.querySelector('input:focus'))window.scrollTo(0,0);resize()},350);
+  }
+  resize();
+  for(const event of ['resize','orientationchange','pageshow','focusout','fullscreenchange','webkitfullscreenchange'])window.addEventListener(event,fit,true);
+  window.visualViewport?.addEventListener('resize',fit);window.visualViewport?.addEventListener('scroll',fit);
+  if(window.ResizeObserver)new ResizeObserver(fit).observe(document.documentElement);
 
   function star5(x, y, R, r) {
     g.beginPath();
@@ -307,6 +342,72 @@ const Scene = (() => {
       g.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr);
     }
     g.closePath();
+  }
+
+  // 종이비행기와 별은 이 화면에서만 그린다. 이름이나 음성은 장면에 남기지 않는다.
+  const wishes=[];
+  let flight=null, serial=0;
+  const clamp=n=>Math.max(0,Math.min(1,n));
+  function launch(from){
+    const id=serial++, small=innerWidth<=1000;
+    const x=id===0?(small?.78:.45):.086+.82*((id*.61803398875+.42)%1);
+    let y=id===0?.15:.09+.16*((id*.41421356+.12)%1);
+    if(x>.62)y=Math.max(y,.16);
+    const goal={x,y,id};
+    flight={from,goal,at:performance.now(),small};
+    if(still){wishes.push(goal);flight=null;}
+  }
+  function drawWish(w,age,latest){
+    const x=w.x*W,y=w.y*H,unit=Math.min(W,H),pop=clamp(age/430);
+    const shine=still?0:Math.max(0,1-age/2750);
+    const size=latest?(still?10:8+21*shine):Math.max(3,6-(serial-w.id)*.05);
+    const r=Math.min(unit*.052,size*dpr)*(1-Math.pow(1-pop,3)+Math.sin(pop*Math.PI)*.19);
+    if(r<=0)return;
+    g.save();g.translate(x,y);
+    g.globalAlpha=latest?1:.8;
+    g.drawImage(sprite('#ffd08a'),-r*3.1,-r*3.1,r*6.2,r*6.2);
+    if(age<820&&!still){
+      const p=age/820;
+      g.save();g.globalAlpha=Math.pow(1-p,1.65);g.lineWidth=dpr*1.5;g.lineCap='round';g.strokeStyle='#ffe3a3';
+      for(let i=0;i<10;i++){g.rotate(Math.PI/5);g.beginPath();g.moveTo(r*(1.2+1.7*p),0);g.lineTo(r*(1.3+2.6*p),0);g.stroke()}
+      g.restore();
+    }
+    g.rotate((1-pop)*-.56);star5(0,0,r,r*.46);g.fillStyle='#ffe3a3';g.fill();
+    star5(0,0,r*.67,r*.31);g.fillStyle='#fff6d9';g.fill();g.restore();
+  }
+  function drawFlight(ts){
+    for(let i=0;i<wishes.length;i++){
+      const w=wishes[i];drawWish(w,ts-w.landed||5000,i===wishes.length-1);
+    }
+    if(!flight)return;
+    const {from,goal,at,small}=flight, elapsed=Math.max(0,ts-at);
+    const t=clamp(elapsed/1790), progress=t*(.78+.22*t);
+    const pos=u=>{
+      const v=1-u,mid=3*v*u;
+      return {x:W*(v*v*v*from.x+mid*(v*(small?.14:.97)+u*(small?.33:.91))+u*u*u*goal.x),
+              y:H*(v*v*v*from.y+mid*(v*(from.y-.16)+u*.065)+u*u*u*goal.y)};
+    };
+    const head=pos(progress),tail=pos(Math.max(-.002,progress-.003));
+    const angle=Math.atan2(head.y-tail.y,head.x-tail.x);
+    g.save();g.lineWidth=2*dpr;g.strokeStyle='#ffdea1';g.lineCap='round';g.setLineDash([4*dpr,8*dpr]);
+    g.globalAlpha=.82*clamp((1-t)*5);g.beginPath();
+    for(let i=0;i<=64;i++){const v=pos(Math.max(0,progress-.48)*(1-i/64)+progress*i/64);g.lineTo(v.x,v.y)}g.stroke();g.restore();
+    if(t<1){
+      const grow=1-Math.pow(1-clamp(t*7),3),shrink=clamp((1-t)*7);
+      const z=Math.min(dpr*1.12,Math.min(W,H)/520)*grow*shrink;
+      if(z<.005)return;
+      g.save();g.translate(head.x,head.y);g.rotate(angle);g.scale(z,z);
+      const fold=(col,...p)=>{g.fillStyle=col;g.beginPath();for(let i=0;i<p.length;i+=2)g.lineTo(p[i],p[i+1]);g.closePath();g.fill()};
+      g.shadowColor='rgba(255,206,138,.35)';g.shadowBlur=16*dpr;
+      fold('#ffedc7',39,0,-31,-23,-21,-1,-30,22);g.shadowBlur=0;
+      fold('#e5a656',39,0,-20,-2,-24,10,-11,5);
+      fold('#b66a37',-24,10,-12,1,-7,4);
+      fold('#fff9e9',39,0,-30,-23,-20,-2);
+      fold('#ffcf86',39,0,-13,2,-30,22);
+      fold('#fff2cd',39,0,-11,3,-30,22);g.restore();
+    }else{
+      goal.landed=ts;wishes.push(goal);flight=null;
+    }
   }
 
   function draw(ts) {
@@ -329,7 +430,8 @@ const Scene = (() => {
     }
 
     // 트리 크기·위치
-    const th = H * (f ? .56 : .66), top = f ? H * .07 : H * .14, base = top + th, bw = th * .62;
+    const compact = narrow && !focus;
+    const th = H * (compact ? .40 : focus ? .49 : .66), top = f ? H * .07 : H * .14, base = top + th, bw = th * .62;
 
     // 트리 뒤 따뜻한 빛
     const glow = g.createRadialGradient(tx, top + th * .6, 0, tx, top + th * .6, th * (.75 + level * .25));
@@ -394,11 +496,13 @@ const Scene = (() => {
       g.beginPath(); g.arc((fl.x + Math.sin(fl.w) * .006) * W, fl.y * H, fl.r * dpr, 0, 6.28); g.fill();
     }
 
+    drawFlight(ts);
     requestAnimationFrame(draw);
   }
   requestAnimationFrame(draw);
 
   return {
+    launch,
     setLevel: (v) => { level = v; },
     setFocus: (v) => { focus = v; document.body.classList.toggle('focus', v); },
   };
@@ -450,7 +554,7 @@ const Scene = (() => {
     $('vol').classList.toggle('hidden',nativeMode&&nativeTrack.volume===1&&vol()<100);
   }
   function mix(){
-    const scale=playing ? .17 : (current==='s-rec'||current==='s-count') ? .65 : current==='s-review' ? .74 : 1;
+    const scale=playing ? .17 : 1; // 목소리를 다시 들을 때만 배경음 줄이기
     const value=activeMusic()?vol()/100*scale:0;
     if(gain&&ctx&&ctx.state!=='closed')gain.gain.setTargetAtTime(value*2,ctx.currentTime,value===0?.018:.18);
     if(nativeMode){try{nativeTrack.volume=Math.min(1,value*1.8)}catch{} if(!value)nativeTrack.pause();}
@@ -745,7 +849,7 @@ const Scene = (() => {
   /* 들어보기: 기본은 audio 태그, 안 되면 Web Audio로 */
   let playEpoch=0, playBuf = null, playSrc = null, playing = false, pTimer = null;
   const fmt = (x) => Math.floor(x / 60) + ':' + String(Math.floor(x % 60)).padStart(2, '0');
-  function setPlayBtn(on) { playing = on; mix(); $('b-play').textContent = on ? '■ 멈추기' : '▶ 들어보기'; }
+  function setPlayBtn(on) { playing = on; mix(); $('b-play').textContent = on ? '멈추기' : '다시 듣기'; }
   function stopPlay() {
     playEpoch++;const p = $('player');p.onerror=p.onended=null;try { p.pause(); } catch (e) {}
     if (playSrc) { try { playSrc.onended=null;playSrc.stop(); } catch (e) {} playSrc = null; }
@@ -765,7 +869,7 @@ const Scene = (() => {
     pTimer = setInterval(() => { $('pstat').textContent = '재생 중 ' + fmt(ctx.currentTime - t0) + ' / ' + fmt(dur); }, 250);
   }
   async function togglePlay() {
-    if (playing) { stopPlay(); return; }
+    if (playing) { stopPlay(); $('pstat').textContent=''; return; }
     if (!recBlob) return;
     const ticket=++playEpoch;const p = $('player');
     try {
@@ -810,7 +914,9 @@ const Scene = (() => {
   function lockSave(value){saving=value;for(const b of $('s-review').querySelectorAll('button'))b.disabled=value;armTimeout();}
   async function save(){
     if(!recBlob||saving||!allowed()||current!=='s-review')return;
-    stopPlay();lockSave(true);
+    const button=$('b-save').getBoundingClientRect();
+    const origin={x:(button.left+button.width/2)/innerWidth,y:(button.top+button.height/2)/innerHeight};
+    stopPlay();lockSave(true);setErr('');$('pstat').textContent='';$('b-save').textContent='전송 중…';
     try{
       const nm=baseName(),proof={...consent,rosterVerified:verified,savedAt:new Date().toISOString()};
       if(dirHandle){
@@ -820,8 +926,9 @@ const Scene = (() => {
         try{await write(name,out);}catch(e){await dirHandle.removeEntry(name+'.consent.json');throw e;}
       }else await DB.put(nm+'.'+extOf(recBlob),recBlob,proof);
       savedCount++;updateStat();
-    }catch(e){lockSave(false);setErr('저장하지 못했어요. 녹음은 아직 남아 있어요. 운영진에게 알려 주세요.');return;}
-    lockSave(false);clearSession();show('s-done');homeTimer=setTimeout(reset,5000);
+    }catch(e){$('b-save').textContent='전송하기';lockSave(false);setErr('저장하지 못했어요. 녹음은 아직 남아 있어요. 운영진에게 알려 주세요.');return;}
+    $('b-save').textContent='전송하기';lockSave(false);clearSession();show('s-done');
+    Scene.launch(origin);homeTimer=setTimeout(reset,6200);
   }
   async function prune(){try{await DB.purge();await updateStat();}catch(e){$('stat').textContent='보관함을 확인하지 못했어요. 운영진에게 알려 주세요.';}}
   function withProof(items){return items.flatMap(it=>it.consent?[it,{name:it.name+'.consent.json',blob:evidence(it.consent)}]:[it]);}
